@@ -14,9 +14,6 @@ The repository currently contains the complete machine learning pipelines for im
 - Continuous priority scoring (0–100) with categorical priority levels
 - Model benchmarking and evaluation pipeline
 - Training and inference scripts for both image and text models
-
-### In Progress
-
 - FastAPI backend
 - Next.js frontend
 - Rescue operations dashboard
@@ -268,9 +265,6 @@ Completed:
 - Hyperparameter tuning
 - Model evaluation
 - Automated testing
-
-In Progress:
-
 - FastAPI backend
 - Next.js frontend
 - Rescue operations dashboard
