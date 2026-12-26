@@ -1,12 +1,13 @@
 from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, status
+from PIL import Image, UnidentifiedImageError
 import tempfile
 import os
 
 from app.schemas.predict import PredictionAPIResponse
 from app.services.ml_service import PredictionService, get_prediction_service
-from app.utils.file_upload import save_uploaded_image
+from app.utils.file_upload import validate_uploaded_image
 
 router = APIRouter(tags=["Predictions"])
 
@@ -31,18 +32,21 @@ async def predict_endpoint(
     temp_image_path = None
     try:
         if image:
-            # Save uploaded image to temp file for inference
-            suffix = os.path.splitext(image.filename)[1] if image.filename else ".jpg"
-            contents = await image.read()
+            suffix, contents = await validate_uploaded_image(image)
             with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-                tmp.write(contents)
                 temp_image_path = tmp.name
+                tmp.write(contents)
 
-        # Execute prediction via abstract PredictionService
-        result = prediction_service.run_prediction(
-            image_input=temp_image_path,
-            text_report=text_report,
-        )
+        try:
+            result = prediction_service.run_prediction(
+                image_input=temp_image_path,
+                text_report=text_report,
+            )
+        except (UnidentifiedImageError, Image.DecompressionBombError, ValueError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
 
         return PredictionAPIResponse(
             incident_id=None,
